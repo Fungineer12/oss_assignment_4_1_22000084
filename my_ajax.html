@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AJAX CRUD Assignment</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+      h1,
+      h2 {
+        color: #333;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      form {
+        background: #f9f9f9;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+      }
+      input[type="text"],
+      input[type="email"] {
+        width: 200px;
+        padding: 5px;
+        margin: 5px 0;
+      }
+      button {
+        padding: 8px 12px;
+        cursor: pointer;
+        border: none;
+        border-radius: 4px;
+      }
+      .btn-save {
+        background-color: #4caf50;
+        color: white;
+      }
+      .btn-edit {
+        background-color: #ffc107;
+        color: black;
+      }
+      .btn-delete {
+        background-color: #f44336;
+        color: white;
+      }
+      .btn-cancel {
+        background-color: #777;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>User Management</h1>
+
+    <h2>Add / Update User</h2>
+    <form id="user-form">
+      <input type="hidden" id="user-id" />
+      <div>
+        <label for="name">Name:</label>
+        <input type="text" id="name" placeholder="User Name" required />
+      </div>
+      <div>
+        <label for="email">Email:</label>
+        <input type="email" id="email" placeholder="User Email" required />
+      </div>
+      <div>
+        <label for="department">Department:</label>
+        <input type="text" id="department" placeholder="Department" required />
+      </div>
+      <button type="submit" class="btn-save">Save User</button>
+      <button
+        type="button"
+        id="cancel-edit"
+        class="btn-cancel"
+        style="display: none"
+      >
+        Cancel
+      </button>
+    </form>
+
+    <h2>User List</h2>
+    <table id="user-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="user-list"></tbody>
+    </table>
+
+    <script>
+      const API_URL = "https://6909ada12d902d0651b4b7ca.mockapi.io/users";
+
+      const userList = document.getElementById("user-list");
+      const userForm = document.getElementById("user-form");
+      const userIdInput = document.getElementById("user-id");
+      const nameInput = document.getElementById("name");
+      const emailInput = document.getElementById("email");
+      const departmentInput = document.getElementById("department");
+      const cancelBtn = document.getElementById("cancel-edit");
+
+      userForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const id = userIdInput.value;
+        const name = nameInput.value;
+        const email = emailInput.value;
+        const department = departmentInput.value;
+
+        if (!name || !email || !department) {
+          alert("Please fill out all fields.");
+          return;
+        }
+
+        const userData = { name, email, department };
+
+        if (id) {
+          await updateUser(id, userData);
+        } else {
+          await createUser(userData);
+        }
+
+        resetForm();
+        await fetchUsers();
+      });
+
+      cancelBtn.addEventListener("click", resetForm);
+
+      function resetForm() {
+        userIdInput.value = "";
+        nameInput.value = "";
+        emailInput.value = "";
+        departmentInput.value = "";
+        cancelBtn.style.display = "none";
+      }
+
+      async function fetchUsers() {
+        try {
+          const response = await fetch(API_URL);
+          const users = await response.json();
+
+          userList.innerHTML = "";
+
+          users.forEach((user) => {
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                        <td>${user.id}</td>
+                        <td>${user.name}</td>
+                        <td>${user.email}</td>
+                        <td>${user.department}</td>
+                        <td>
+                            <button class="btn-edit" onclick="editUser(${user.id})">Edit</button>
+                            <button class="btn-delete" onclick="deleteUser(${user.id})">Delete</button>
+                        </td>
+                    `;
+            userList.appendChild(row);
+          });
+        } catch (error) {
+          console.error("Error fetching users:", error);
+        }
+      }
+
+      async function createUser(userData) {
+        try {
+          await fetch(API_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(userData),
+          });
+        } catch (error) {
+          console.error("Error creating user:", error);
+        }
+      }
+
+      async function editUser(id) {
+        try {
+          const response = await fetch(`${API_URL}/${id}`);
+          const user = await response.json();
+
+          userIdInput.value = user.id;
+          nameInput.value = user.name;
+          emailInput.value = user.email;
+          departmentInput.value = user.department;
+
+          cancelBtn.style.display = "inline-block";
+          window.scrollTo(0, 0);
+        } catch (error) {
+          console.error("Error fetching user for edit:", error);
+        }
+      }
+
+      async function updateUser(id, userData) {
+        try {
+          await fetch(`${API_URL}/${id}`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(userData),
+          });
+        } catch (error) {
+          console.error("Error updating user:", error);
+        }
+      }
+
+      async function deleteUser(id) {
+        if (confirm("Are you sure you want to delete this user?")) {
+          try {
+            await fetch(`${API_URL}/${id}`, {
+              method: "DELETE",
+            });
+            await fetchUsers();
+          } catch (error) {
+            console.error("Error deleting user:", error);
+          }
+        }
+      }
+
+      document.addEventListener("DOMContentLoaded", fetchUsers);
+    </script>
+  </body>
+</html>
